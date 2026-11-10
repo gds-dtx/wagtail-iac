@@ -1,0 +1,62 @@
+{
+  "type": "metric",
+  "x": 6,
+  "y": 0,
+  "width": 18,
+  "height": 6,
+  "properties": {
+    "metrics": [
+      [
+        "AWS/CloudFront",
+        "Requests",
+        "Region",
+        "Global",
+        "DistributionId",
+        "E2A3AZJ6VWMN6S",
+        {
+          "region": "us-east-1",
+          "label": "Total Requests"
+        }
+      ],
+      [
+        "AWS/ApplicationELB",
+        "RequestCount",
+        "LoadBalancer",
+        "app/wagtail-production-alb/564998cd3e08daae",
+        {
+          "region": "eu-west-2",
+          "label": "Requests served by ALB",
+          "color": "#2ca02c"
+        }
+      ],
+      [
+        "AWS/ApplicationELB",
+        "HTTPCode_Target_4XX_Count",
+        "LoadBalancer",
+        "app/wagtail-production-alb/564998cd3e08daae",
+        {
+          "region": "eu-west-2",
+          "label": "4xx HTTP responces",
+          "color": "#ff7f0e"
+        }
+      ],
+      [
+        "AWS/ApplicationELB",
+        "HTTPCode_Target_5XX_Count",
+        "LoadBalancer",
+        "app/wagtail-production-alb/564998cd3e08daae",
+        {
+          "region": "eu-west-2",
+          "label": "5xx HTTP responces"
+        }
+      ]
+    ],
+    "view": "timeSeries",
+    "stacked": false,
+    "region": "eu-west-2",
+    "period": 60,
+    "stat": "Sum",
+    "title": "Requests (per min)",
+    "liveData": true
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "type": "metric",
+  "x": 14,
+  "y": 12,
+  "width": 5,
+  "height": 5,
+  "properties": {
+    "metrics": [
+      [
+        "AWS/ECS",
+        "MemoryUtilization",
+        "ServiceName",
+        "wagtail-gds-capframework-001",
+        "ClusterName",
+        "wagtail-production",
+        {
+          "region": "eu-west-2"
+        }
+      ]
+    ],
+    "view": "gauge",
+    "region": "eu-west-2",
+    "yAxis": {
+      "left": {
+        "min": 0,
+        "max": 100
+      }
+    },
+    "annotations": {
+      "horizontal": [
+        {
+          "color": "#b2df8d",
+          "label": "Ok",
+          "value": 70,
+          "fill": "below"
+        },
+        [
+          {
+            "color": "#f89256",
+            "label": "Caution",
+            "value": 70
+          },
+          {
+            "value": 80,
+            "label": "Caution"
+          }
+        ],
+        {
+          "color": "#d62728",
+          "label": "Alert",
+          "value": 80,
+          "fill": "above"
+        }
+      ]
+    },
+    "title": "Memory Utilisation",
+    "period": 60,
+    "legend": {
+      "position": "hidden"
+    },
+    "liveData": true,
+    "singleValueFullPrecision": false,
+    "stat": "Average"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "log",
+  "x": 0,
+  "y": 36,
+  "width": 14,
+  "height": 7,
+  "properties": {
+    "query": "SOURCE \"arn:aws:logs:us-east-1:130571707167:log-group:wagtail-gds-capframework-001-cf-access-logs\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` in [\"/download/roles.csv\", \"/download/skills.csv\", \"/download/changelog.csv\"]\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| fields (`cs-uri-stem` = \"/download/roles.csv\") as is_roles,\n\n         (`cs-uri-stem` = \"/download/skills.csv\") as is_skills,\n\n         (`cs-uri-stem` = \"/download/changelog.csv\") as is_changelog\n\n| stats sum(is_roles) as Roles, sum(is_skills) as Skills, sum(is_changelog) as Changelog by bin(24h)",
+    "region": "us-east-1",
+    "stacked": false,
+    "view": "bar",
+    "title": "Downloads"
+  }
+}
