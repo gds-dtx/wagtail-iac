@@ -1,0 +1,82 @@
+{
+  "type": "metric",
+  "x": 0,
+  "y": 6,
+  "width": 6,
+  "height": 6,
+  "properties": {
+    "metrics": [
+      [
+        "ECS/ContainerInsights",
+        "RunningTaskCount",
+        "ServiceName",
+        "wagtail-gds-capframework-001",
+        "ClusterName",
+        "wagtail-production",
+        {
+          "color": "#1f77b4",
+          "label": "Tasks (running)",
+          "region": "eu-west-2"
+        }
+      ],
+      [
+        "AWS/ApplicationELB",
+        "HealthyHostCount",
+        "TargetGroup",
+        "targetgroup/wagtail-gds-capframework-001-tg/b09a84167f04d494",
+        "LoadBalancer",
+        "app/wagtail-production-alb/564998cd3e08daae",
+        {
+          "region": "eu-west-2",
+          "label": "Healthy Hosts",
+          "color": "#98df8a"
+        }
+      ],
+      [
+        ".",
+        "UnHealthyHostCount",
+        ".",
+        ".",
+        ".",
+        ".",
+        {
+          "region": "eu-west-2",
+          "color": "#d62728",
+          "label": "Unhealthy Hosts"
+        }
+      ],
+      [
+        "ECS/ContainerInsights",
+        "DesiredTaskCount",
+        "ServiceName",
+        "wagtail-gds-capframework-001",
+        "ClusterName",
+        "wagtail-production",
+        {
+          "color": "#2ca02c",
+          "region": "eu-west-2",
+          "label": "Desired Tasks"
+        }
+      ]
+    ],
+    "view": "timeSeries",
+    "region": "eu-west-2",
+    "stacked": false,
+    "annotations": {
+      "horizontal": [
+        {
+          "label": "Alert Threshold",
+          "value": 0,
+          "fill": "below"
+        }
+      ]
+    },
+    "period": 60,
+    "legend": {
+      "position": "hidden"
+    },
+    "liveData": true,
+    "stat": "Average",
+    "title": "Task Health"
+  }
+}

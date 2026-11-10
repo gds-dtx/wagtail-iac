@@ -1,0 +1,14 @@
+{
+  "type": "log",
+  "x": 0,
+  "y": 19,
+  "width": 12,
+  "height": 8,
+  "properties": {
+    "query": "SOURCE \"arn:aws:logs:us-east-1:130571707167:log-group:wagtail-gds-capframework-001-cf-access-logs\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|download|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs(Referer)` not like /^https?:\\/\\/understand-digital-data-roles-skills\\.service\\.gov\\.uk/\n| fields (`cs(Referer)` like /^https?:\\/\\//) as has_ref,\n         (`cs(Referer)` like /(?i)^https?:\\/\\/([^\\/]+\\.)?(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex)\\./) as from_search\n| fields (has_ref + from_search) as cat\n| fields trim(substr(\"Direct        Other website Search engine \", cat * 14, 14)) as Source\n| stats count(*) as Arrivals by Source",
+    "region": "us-east-1",
+    "stacked": false,
+    "view": "pie",
+    "title": "How people arrive (landing page views)"
+  }
+}

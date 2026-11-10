@@ -1,0 +1,17 @@
+{
+  "type": "alarm",
+  "x": 0,
+  "y": 0,
+  "width": 6,
+  "height": 6,
+  "properties": {
+    "title": "Alarms",
+    "alarms": [
+      "arn:aws:cloudwatch:eu-west-2:130571707167:alarm:CPUUtilization",
+      "arn:aws:cloudwatch:eu-west-2:130571707167:alarm:LiveTaskCount",
+      "arn:aws:cloudwatch:eu-west-2:130571707167:alarm:MemoryUtilization",
+      "arn:aws:cloudwatch:eu-west-2:130571707167:alarm:Synthetic Canary",
+      "arn:aws:cloudwatch:eu-west-2:130571707167:alarm:Target Response Time"
+    ]
+  }
+}

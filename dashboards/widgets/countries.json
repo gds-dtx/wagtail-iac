@@ -1,0 +1,14 @@
+{
+  "type": "log",
+  "x": 14,
+  "y": 36,
+  "width": 10,
+  "height": 7,
+  "properties": {
+    "query": "SOURCE logGroups(namePrefix: [], class: \"STANDARD\") |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| stats count(*) as Views by `c-country` as Country\n| sort Views desc\n| limit 10",
+    "region": "us-east-1",
+    "stacked": false,
+    "view": "pie",
+    "title": "Countries"
+  }
+}

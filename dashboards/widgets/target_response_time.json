@@ -1,0 +1,68 @@
+{
+  "type": "metric",
+  "x": 0,
+  "y": 12,
+  "width": 14,
+  "height": 5,
+  "properties": {
+    "metrics": [
+      [
+        "AWS/ApplicationELB",
+        "TargetResponseTime",
+        "LoadBalancer",
+        "app/wagtail-production-alb/564998cd3e08daae",
+        {
+          "region": "eu-west-2",
+          "stat": "p50",
+          "color": "#c7c7c7",
+          "label": "50th percentile"
+        }
+      ],
+      [
+        "...",
+        {
+          "region": "eu-west-2",
+          "color": "#c7c7c7",
+          "label": "90th percentile"
+        }
+      ],
+      [
+        "...",
+        {
+          "region": "eu-west-2",
+          "stat": "p99",
+          "color": "#c7c7c7",
+          "label": "99th percentile"
+        }
+      ],
+      [
+        "...",
+        {
+          "region": "eu-west-2",
+          "stat": "Average",
+          "label": "Average",
+          "color": "#9467bd"
+        }
+      ]
+    ],
+    "view": "timeSeries",
+    "stacked": false,
+    "region": "eu-west-2",
+    "title": "Target Response Time",
+    "period": 300,
+    "stat": "p90",
+    "annotations": {
+      "horizontal": [
+        {
+          "label": "Alarm Threshold (average only)",
+          "value": 1,
+          "fill": "above"
+        }
+      ]
+    },
+    "legend": {
+      "position": "hidden"
+    },
+    "liveData": true
+  }
+}
