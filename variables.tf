@@ -103,6 +103,12 @@ variable "desired_count" {
   default     = 1
 }
 
+variable "maximum_count" {
+  description = "The maximum number of ECS task instances"
+  type        = number
+  default     = 0
+}
+
 variable "wagtail_variables" {
   description = "Additional environment variables for the wagtail application"
   type        = map(string)
