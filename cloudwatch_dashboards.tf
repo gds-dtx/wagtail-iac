@@ -142,10 +142,10 @@ module "alarms" {
   properties = {
     title = "Alarms List"
     alarms = [
-      aws_cloudwatch_metric_alarm.target_response_time.arn,
-      aws_cloudwatch_metric_alarm.live_task_count.arn,
-      aws_cloudwatch_metric_alarm.cpu_utilisation.arn,
-      aws_cloudwatch_metric_alarm.memory_utilisation.arn,
+      try(aws_cloudwatch_metric_alarm.target_response_time[0].arn, null),
+      try(aws_cloudwatch_metric_alarm.live_task_count[0].arn, null),
+      try(aws_cloudwatch_metric_alarm.cpu_utilisation[0].arn, null),
+      try(aws_cloudwatch_metric_alarm.memory_utilisation[0].arn, null),
       #"arn:aws:cloudwatch:eu-west-2:130571707167:alarm:Synthetic Canary",
     ]
   }
