@@ -22,6 +22,7 @@ resource "aws_ecs_task_definition" "ecs_task_definition" {
     efs_volume_configuration {
       file_system_id     = var.efs_id
       transit_encryption = "ENABLED"
+
       authorization_config {
         access_point_id = aws_efs_access_point.efs_ap_app_data.id
         iam             = "ENABLED"
@@ -95,14 +96,76 @@ resource "aws_ecs_service" "ecs_service" {
   enable_execute_command = var.enable_execute_command
   force_new_deployment   = true
 
+  # Django starts in about 15 seconds on a quarter of a vCPU.
+  health_check_grace_period_seconds = 60
+
   network_configuration {
-    subnets         = data.aws_subnets.private_subnets.ids
-    security_groups = [aws_security_group.ecs_service.id]
+    subnets = data.aws_subnets.private_subnets.ids
+
+    security_groups = [
+      aws_security_group.ecs_service.id,
+    ]
   }
 
   load_balancer {
     target_group_arn = aws_lb_target_group.alb_tg.arn
     container_name   = local.task_name
     container_port   = 8000
+  }
+
+  lifecycle {
+    ignore_changes = [
+      desired_count,
+    ]
+  }
+}
+
+resource "aws_appautoscaling_target" "service_target" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
+  min_capacity       = var.desired_count
+  max_capacity       = max(var.desired_count, var.maximum_count)
+  resource_id        = format("service/%s/%s", data.aws_ecs_cluster.ecs_cluster.cluster_name, aws_ecs_service.ecs_service[0].name)
+  scalable_dimension = "ecs:service:DesiredCount"
+  service_namespace  = "ecs"
+}
+
+resource "aws_appautoscaling_policy" "service_cpu" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
+  name               = "cpu-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.service_target[0].resource_id
+  scalable_dimension = aws_appautoscaling_target.service_target[0].scalable_dimension
+  service_namespace  = aws_appautoscaling_target.service_target[0].service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+
+    target_value       = 80
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 300
+  }
+}
+
+resource "aws_appautoscaling_policy" "service_mem" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
+  name               = "memory-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.service_target[0].resource_id
+  scalable_dimension = aws_appautoscaling_target.service_target[0].scalable_dimension
+  service_namespace  = aws_appautoscaling_target.service_target[0].service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageMemoryUtilization"
+    }
+
+    target_value       = 80
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 300
   }
 }

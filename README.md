@@ -75,6 +75,7 @@ module "wagtail_iac" {
   alb_security_group_id = "sg-0123456789abcdef0" # Existing ALB security group ID
 
   desired_count = 1 # Number of ECS tasks to run
+  maximum_count = 2 # Maximum number of tasks to run for auto-scaling
 
   wagtail_variables = { # Extra environment variables merged into container environment
     EXAMPLE_FLAG = "true"
