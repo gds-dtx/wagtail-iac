@@ -120,6 +120,9 @@ locals {
     # true-client-ip; before that a client could set its own and dodge rate limits.
     local.enable_ai && var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
   )
+
+  # Dashboard usage
+  wagtail_escaped_domain = join("\\.", split(".", var.wagtail_domain))
 }
 
 resource "aws_secretsmanager_secret" "secret_key" {

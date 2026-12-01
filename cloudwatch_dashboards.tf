@@ -169,8 +169,9 @@ module "broken_external_links" {
     view    = "table"
 
     query = format(
-      "SOURCE \"%v\" |\nfilter `sc-status` = \"404\"\n| filter `cs(Referer)` like /^https?:\\/\\//\n| filter `cs(Referer)` not like /^https?:\\/\\/understand-digital-data-roles-skills\\.service\\.gov\\.uk/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs-uri-stem` not like /^\\/\\./\n| filter `cs-uri-stem` not like /\\.(php|yml|yaml|env|sql|bak|conf|ini|git)$/\n| parse `cs(Referer)` /^https?:\\/\\/(?<LinkingSite>[^\\/:?#]+)/\n| fields `cs-uri-stem` as `Linked page`\n| stats count(*) as Hits, values(LinkingSite) as `Linking sites` by `Linked page`\n| sort Hits desc\n| limit 50",
+      "SOURCE \"%v\" |\nfilter `sc-status` = \"404\"\n| filter `cs(Referer)` like /^https?:\\/\\//\n| filter `cs(Referer)` not like /^https?:\\/\\/%s/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs-uri-stem` not like /^\\/\\./\n| filter `cs-uri-stem` not like /\\.(php|yml|yaml|env|sql|bak|conf|ini|git)$/\n| parse `cs(Referer)` /^https?:\\/\\/(?<LinkingSite>[^\\/:?#]+)/\n| fields `cs-uri-stem` as `Linked page`\n| stats count(*) as Hits, values(LinkingSite) as `Linking sites` by `Linked page`\n| sort Hits desc\n| limit 50",
       try(aws_cloudwatch_log_group.cloudfront_access[0].arn, null),
+      local.wagtail_escaped_domain,
     )
   }
 }
@@ -192,8 +193,9 @@ module "broken_internal_links" {
     stacked = false
     view    = "table"
     query = format(
-      "SOURCE \"%v\" |\nfilter `sc-status` = \"404\"\n| filter `cs(Referer)` like /^https?:\\/\\/understand-digital-data-roles-skills\\.service\\.gov\\.uk/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|api|admin|search|accounts|django-admin|service|wfo|module|cgi-bin|fuel|server-common|bludit)\\//\n| fields `cs-uri-stem` as Page\n| stats count(*) as Hits, values(`cs(Referer)`) as Referrers by Page\n| sort Hits desc\n| limit 50",
+      "SOURCE \"%v\" |\nfilter `sc-status` = \"404\"\n| filter `cs(Referer)` like /^https?:\\/\\/%s/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|api|admin|search|accounts|django-admin|service|wfo|module|cgi-bin|fuel|server-common|bludit)\\//\n| fields `cs-uri-stem` as Page\n| stats count(*) as Hits, values(`cs(Referer)`) as Referrers by Page\n| sort Hits desc\n| limit 50",
       try(aws_cloudwatch_log_group.cloudfront_access[0].arn, null),
+      local.wagtail_escaped_domain,
     )
   }
 }
@@ -622,8 +624,9 @@ module "external_referrers" {
     region  = "us-east-1"
     stacked = false
     query = format(
-      "SOURCE \"%v\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|download|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs(Referer)` like /^https?:\\/\\//\n| filter `cs(Referer)` not like /^https?:\\/\\/understand-digital-data-roles-skills\\.service\\.gov\\.uk/\n| parse `cs(Referer)` /^https?:\\/\\/(?<Referrer>[^\\/:?#]+)/\n| stats count(*) as Arrivals by Referrer\n| sort Arrivals desc\n| limit 25",
+      "SOURCE \"%v\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|download|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs(Referer)` like /^https?:\\/\\//\n| filter `cs(Referer)` not like /^https?:\\/\\/%s/\n| parse `cs(Referer)` /^https?:\\/\\/(?<Referrer>[^\\/:?#]+)/\n| stats count(*) as Arrivals by Referrer\n| sort Arrivals desc\n| limit 25",
       try(aws_cloudwatch_log_group.cloudfront_access[0].arn, null),
+      local.wagtail_escaped_domain,
     )
   }
 }
@@ -645,8 +648,9 @@ module "how_people_arrive" {
     region  = "us-east-1"
     stacked = false
     query = format(
-      "SOURCE \"%v\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|download|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs(Referer)` not like /^https?:\\/\\/understand-digital-data-roles-skills\\.service\\.gov\\.uk/\n| fields (`cs(Referer)` like /^https?:\\/\\//) as has_ref,\n         (`cs(Referer)` like /(?i)^https?:\\/\\/([^\\/]+\\.)?(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex)\\./) as from_search\n| fields (has_ref + from_search) as cat\n| fields trim(substr(\"Direct        Other website Search engine \", cat * 14, 14)) as Source\n| stats count(*) as Arrivals by Source",
+      "SOURCE \"%v\" |\nfilter `cs-method` = \"GET\" and `sc-status` = \"200\"\n| filter `cs-uri-stem` like /\\/$/ and `cs-uri-stem` not like /^\\/(static|assets|gen|media|documents|download|api|admin|django-admin|accounts|_util|search|page-feedback)\\//\n| filter `cs-uri-query` not like /page_feedback=sent/\n| filter `cs(User-Agent)` not like /(?i)bot|crawl|spider|slurp|headless|CloudWatchSynthetics|python-requests|curl|wget/\n| filter `cs(Referer)` not like /^https?:\\/\\/%s/\n| fields (`cs(Referer)` like /^https?:\\/\\//) as has_ref,\n         (`cs(Referer)` like /(?i)^https?:\\/\\/([^\\/]+\\.)?(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex)\\./) as from_search\n| fields (has_ref + from_search) as cat\n| fields trim(substr(\"Direct        Other website Search engine \", cat * 14, 14)) as Source\n| stats count(*) as Arrivals by Source",
       try(aws_cloudwatch_log_group.cloudfront_access[0].arn, null),
+      local.wagtail_escaped_domain,
     )
   }
 }
