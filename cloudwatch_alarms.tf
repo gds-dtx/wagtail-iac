@@ -3,6 +3,8 @@ resource "aws_sns_topic" "alarm_notifications" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "target_response_time" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
   alarm_name        = format("Target Response Time (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors ALB Target Group response time"
 
@@ -27,6 +29,8 @@ resource "aws_cloudwatch_metric_alarm" "target_response_time" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "live_task_count" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
   alarm_name        = format("Live Task Count (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the number of ECS Service tasks"
 
@@ -34,7 +38,7 @@ resource "aws_cloudwatch_metric_alarm" "live_task_count" {
   metric_name = "LiveTaskCount"
   dimensions = {
     ClusterName = data.aws_ecs_cluster.ecs_cluster.cluster_name
-    ServiceName = try(aws_ecs_service.ecs_service[0].name, null)
+    ServiceName = aws_ecs_service.ecs_service[0].name
   }
 
   statistic           = "Average"
@@ -51,6 +55,8 @@ resource "aws_cloudwatch_metric_alarm" "live_task_count" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "cpu_utilisation" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
   alarm_name        = format("CPU Utilisation (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the CPU utilisation of ECS Service"
 
@@ -58,7 +64,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_utilisation" {
   metric_name = "CPUUtilization"
   dimensions = {
     ClusterName = data.aws_ecs_cluster.ecs_cluster.cluster_name
-    ServiceName = try(aws_ecs_service.ecs_service[0].name, null)
+    ServiceName = aws_ecs_service.ecs_service[0].name
   }
 
   statistic           = "Average"
@@ -75,6 +81,8 @@ resource "aws_cloudwatch_metric_alarm" "cpu_utilisation" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "memory_utilisation" {
+  count = var.bootstrap_step >= 2 ? 1 : 0
+
   alarm_name        = format("Memory Utilisation (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the Memory utilisation of ECS Service"
 
@@ -82,7 +90,7 @@ resource "aws_cloudwatch_metric_alarm" "memory_utilisation" {
   metric_name = "MemoryUtilization"
   dimensions = {
     ClusterName = data.aws_ecs_cluster.ecs_cluster.cluster_name
-    ServiceName = try(aws_ecs_service.ecs_service[0].name, null)
+    ServiceName = aws_ecs_service.ecs_service[0].name
   }
 
   statistic           = "Average"
