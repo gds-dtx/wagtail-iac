@@ -402,7 +402,11 @@ module "database_cpu" {
         ".",
         ".",
         ".",
-        "."
+        ".",
+        {
+          label = "Connections"
+          yAxis = "right"
+        }
       ]
     ]
 
@@ -463,6 +467,7 @@ module "database_health" {
         {
           label = "Deadlocks"
           color = "#d62728"
+          yAxis = "right"
         }
       ]
     ],
@@ -501,6 +506,16 @@ module "database_latency" {
     liveData = true
 
     metrics = [
+      [{
+        expression = "r * 1000"
+        label      = "Read (ms)"
+        id         = "read_ms"
+      }],
+      [{
+        expression = "w * 1000"
+        label      = "Write (ms)"
+        id         = "write_ms"
+      }],
       [
         "AWS/RDS",
         "ReadLatency",
@@ -509,7 +524,8 @@ module "database_latency" {
         "DBClusterIdentifier",
         aws_rds_cluster.db.cluster_identifier,
         {
-          label = "Read (s)"
+          id      = "r",
+          visible = false
         }
       ],
       [
@@ -520,9 +536,9 @@ module "database_latency" {
         ".",
         ".",
         {
-          label = "Write (s)"
-        }
-      ],
+          id      = "w"
+          visible = false
+      }],
       [
         ".",
         "CommitLatency",
@@ -532,9 +548,15 @@ module "database_latency" {
         ".",
         {
           label = "Commit (ms)"
-        }
-      ]
+      }],
     ]
+
+    yAxis = {
+      left = {
+        min   = 0
+        label = "ms"
+      }
+    }
   }
 }
 
