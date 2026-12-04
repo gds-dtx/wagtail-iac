@@ -1,9 +1,24 @@
 resource "aws_sns_topic" "alarm_notifications" {
+  count = var.enable_monitoring ? 1 : 0
+
   name = format("wagtail-alarms-%s", var.wagtail_instance_id)
 }
 
+moved {
+  from = aws_sns_topic.alarm_notifications
+  to   = aws_sns_topic.alarm_notifications[0]
+}
+
+resource "aws_sns_topic_subscription" "alarm_email" {
+  count = var.enable_monitoring && var.alarm_email != "" ? 1 : 0
+
+  topic_arn = aws_sns_topic.alarm_notifications[0].arn
+  protocol  = "email"
+  endpoint  = var.alarm_email
+}
+
 resource "aws_cloudwatch_metric_alarm" "target_response_time" {
-  count = var.bootstrap_step >= 2 ? 1 : 0
+  count = local.enable_monitoring_resources ? 1 : 0
 
   alarm_name        = format("Target Response Time (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors ALB Target Group response time"
@@ -24,12 +39,12 @@ resource "aws_cloudwatch_metric_alarm" "target_response_time" {
   evaluation_periods  = 8
 
   alarm_actions = [
-    aws_sns_topic.alarm_notifications.arn,
+    aws_sns_topic.alarm_notifications[0].arn,
   ]
 }
 
 resource "aws_cloudwatch_metric_alarm" "live_task_count" {
-  count = var.bootstrap_step >= 2 ? 1 : 0
+  count = local.enable_monitoring_resources ? 1 : 0
 
   alarm_name        = format("Live Task Count (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the number of ECS Service tasks"
@@ -50,12 +65,12 @@ resource "aws_cloudwatch_metric_alarm" "live_task_count" {
   evaluation_periods  = 1
 
   alarm_actions = [
-    aws_sns_topic.alarm_notifications.arn,
+    aws_sns_topic.alarm_notifications[0].arn,
   ]
 }
 
 resource "aws_cloudwatch_metric_alarm" "cpu_utilisation" {
-  count = var.bootstrap_step >= 2 ? 1 : 0
+  count = local.enable_monitoring_resources ? 1 : 0
 
   alarm_name        = format("CPU Utilisation (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the CPU utilisation of ECS Service"
@@ -76,12 +91,12 @@ resource "aws_cloudwatch_metric_alarm" "cpu_utilisation" {
   evaluation_periods  = 1
 
   alarm_actions = [
-    aws_sns_topic.alarm_notifications.arn,
+    aws_sns_topic.alarm_notifications[0].arn,
   ]
 }
 
 resource "aws_cloudwatch_metric_alarm" "memory_utilisation" {
-  count = var.bootstrap_step >= 2 ? 1 : 0
+  count = local.enable_monitoring_resources ? 1 : 0
 
   alarm_name        = format("Memory Utilisation (%s)", var.wagtail_instance_id)
   alarm_description = "Monitors the Memory utilisation of ECS Service"
@@ -102,6 +117,6 @@ resource "aws_cloudwatch_metric_alarm" "memory_utilisation" {
   evaluation_periods  = 1
 
   alarm_actions = [
-    aws_sns_topic.alarm_notifications.arn,
+    aws_sns_topic.alarm_notifications[0].arn,
   ]
 }
