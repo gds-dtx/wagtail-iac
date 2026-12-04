@@ -120,3 +120,31 @@ resource "aws_cloudwatch_metric_alarm" "memory_utilisation" {
     aws_sns_topic.alarm_notifications[0].arn,
   ]
 }
+
+resource "aws_cloudwatch_metric_alarm" "synthetic_canary" {
+  count = local.enable_monitoring_resources ? 1 : 0
+
+  alarm_name        = format("Synthetic Canary (%s)", var.wagtail_instance_id)
+  alarm_description = "Monitors the success percentage of the front page Synthetics canary"
+
+  namespace   = "CloudWatchSynthetics"
+  metric_name = "SuccessPercent"
+  dimensions = {
+    CanaryName = aws_synthetics_canary.frontpage[0].name
+  }
+
+  statistic           = "Average"
+  comparison_operator = "LessThanThreshold"
+  threshold           = 90
+  period              = 900
+
+  datapoints_to_alarm = 1
+  evaluation_periods  = 1
+
+  # No data means the canary has stopped running, which is treated as a failure.
+  treat_missing_data = "breaching"
+
+  alarm_actions = [
+    aws_sns_topic.alarm_notifications[0].arn,
+  ]
+}

@@ -104,7 +104,7 @@ variable "desired_count" {
 }
 
 variable "enable_monitoring" {
-  description = "Create the CloudWatch dashboards, alarms and alarm SNS topic. Dashboards and alarms need bootstrap_step >= 2; the traffic dashboard also needs enable_cloudfront_access_logs."
+  description = "Create the CloudWatch dashboards, alarms, front page Synthetics canary and alarm SNS topic. Dashboards, alarms and the canary need bootstrap_step >= 2; the traffic dashboard also needs enable_cloudfront_access_logs."
   type        = bool
   default     = false
 }

@@ -78,7 +78,7 @@ module "wagtail_iac" {
   desired_count = 1 # Number of ECS tasks to run
   maximum_count = 2 # Maximum number of tasks to run for auto-scaling
 
-  enable_monitoring = false # CloudWatch dashboards, alarms and alarm SNS topic
+  enable_monitoring = false # CloudWatch dashboards, alarms, canary and alarm SNS topic
   alarm_email       = ""    # Optional: email subscribed to the alarm SNS topic
 
   wagtail_variables = { # Extra environment variables merged into container environment
@@ -179,9 +179,10 @@ Notes:
 - `enable_monitoring = true` creates:
   - a `<instance id>-service` dashboard (requests, response times, tasks, CPU and memory, errors, database);
   - a `<instance id>-traffic` dashboard (page views, audience, referrers, broken links), only when `enable_cloudfront_access_logs = true`, since it queries the CloudFront access logs;
-  - target response time, live task count, CPU and memory alarms;
+  - a `<instance id>-frontpage` CloudWatch Synthetics canary that loads `https://<wagtail_domain>/` every 5 minutes, with a `<instance id>-canary-<environment>` S3 bucket for its screenshots and logs (kept 31 days);
+  - target response time, live task count, CPU, memory and synthetic canary alarms. The canary alarm fires when under 90% of runs pass in 15 minutes, or when the canary stops reporting;
   - a `wagtail-alarms-<instance id>` SNS topic that the alarms notify.
-- The dashboards and alarms read the ECS service, so they are created from bootstrap step 2. The SNS topic is created straight away.
+- The dashboards, alarms and canary need the running service, so they are created from bootstrap step 2. The SNS topic is created straight away.
 - `alarm_email` subscribes one email address to the topic. AWS sends that address a confirmation email, and it gets no alarms until the link in it is followed.
 
 ## Optional AI features
