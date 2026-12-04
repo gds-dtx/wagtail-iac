@@ -103,6 +103,18 @@ variable "desired_count" {
   default     = 1
 }
 
+variable "enable_monitoring" {
+  description = "Create the CloudWatch dashboards, alarms and alarm SNS topic. Dashboards and alarms need bootstrap_step >= 2; the traffic dashboard also needs enable_cloudfront_access_logs."
+  type        = bool
+  default     = false
+}
+
+variable "alarm_email" {
+  description = "Email address subscribed to the alarm SNS topic when enable_monitoring is true; empty for no subscription. The address must confirm the subscription email from AWS."
+  type        = string
+  default     = ""
+}
+
 variable "maximum_count" {
   description = "The maximum number of ECS task instances"
   type        = number

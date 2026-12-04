@@ -1,10 +1,13 @@
 resource "aws_cloudwatch_dashboard" "service" {
+  count = local.enable_monitoring_resources ? 1 : 0
+
   dashboard_name = format("%s-service", var.wagtail_instance_id)
 
   dashboard_body = jsonencode({
-    widgets = [
+    widgets = flatten([
       module.requests.json,
-      module.alarms.json,
+      # CloudWatch rejects an alarm widget with no alarms.
+      length(local.dashboard_alarm_arns) > 0 ? [module.alarms.json] : [],
       module.resource_utilisation.json,
       module.target_response_time.json,
       module.task_health.json,
@@ -16,12 +19,17 @@ resource "aws_cloudwatch_dashboard" "service" {
       module.database_cpu.json,
       module.database_latency.json,
       module.database_health.json,
-    ]
+    ])
   })
 }
 
+moved {
+  from = aws_cloudwatch_dashboard.service
+  to   = aws_cloudwatch_dashboard.service[0]
+}
+
 resource "aws_cloudwatch_dashboard" "traffic" {
-  count = local.enable_cloudfront_access_log_delivery ? 1 : 0
+  count = local.enable_monitoring_resources && local.enable_cloudfront_access_log_delivery ? 1 : 0
 
   dashboard_name = format("%s-traffic", var.wagtail_instance_id)
 
@@ -140,15 +148,19 @@ module "alarms" {
   y = 0
 
   properties = {
-    title = "Alarms List"
-    alarms = [
-      try(aws_cloudwatch_metric_alarm.target_response_time[0].arn, null),
-      try(aws_cloudwatch_metric_alarm.live_task_count[0].arn, null),
-      try(aws_cloudwatch_metric_alarm.cpu_utilisation[0].arn, null),
-      try(aws_cloudwatch_metric_alarm.memory_utilisation[0].arn, null),
-      #"arn:aws:cloudwatch:eu-west-2:130571707167:alarm:Synthetic Canary",
-    ]
+    title  = "Alarms List"
+    alarms = local.dashboard_alarm_arns
   }
+}
+
+locals {
+  # compact() drops alarms that do not exist, so the widget never lists a null.
+  dashboard_alarm_arns = compact([
+    try(aws_cloudwatch_metric_alarm.target_response_time[0].arn, ""),
+    try(aws_cloudwatch_metric_alarm.live_task_count[0].arn, ""),
+    try(aws_cloudwatch_metric_alarm.cpu_utilisation[0].arn, ""),
+    try(aws_cloudwatch_metric_alarm.memory_utilisation[0].arn, ""),
+  ])
 }
 
 module "broken_external_links" {

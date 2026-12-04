@@ -23,6 +23,7 @@ Terraform module for deploying a Wagtail application on ECS Fargate behind Cloud
 - CloudWatch log group
 - Route53 records, ACM certificates, and CloudFront distribution
 - Optional AWS WAF web ACL for CloudFront
+- Optional CloudWatch dashboards, alarms and an alarm SNS topic (`enable_monitoring`)
 - Optional S3 media bucket served via a `/media/*` CloudFront behaviour (OAC)
 - Scheduled EventBridge task for `sync_external_content` (optional)
 - Optional AI features: the MCP server and AI search as their own ECS service, with Bedrock access, a WAF rate limit and content index tasks
@@ -76,6 +77,9 @@ module "wagtail_iac" {
 
   desired_count = 1 # Number of ECS tasks to run
   maximum_count = 2 # Maximum number of tasks to run for auto-scaling
+
+  enable_monitoring = false # CloudWatch dashboards, alarms and alarm SNS topic
+  alarm_email       = ""    # Optional: email subscribed to the alarm SNS topic
 
   wagtail_variables = { # Extra environment variables merged into container environment
     EXAMPLE_FLAG = "true"
@@ -169,6 +173,16 @@ Notes:
 
 - `enable_cloudfront_waf`: creates a CloudFront-scope web ACL with AWS managed rule groups and associates it with the distribution.
 - `waf_monitor_mode = true`: runs the managed rule groups in `count` mode so you can observe matches before enforcing. Set it to `false` to let the managed rule actions block requests.
+
+## Optional monitoring
+
+- `enable_monitoring = true` creates:
+  - a `<instance id>-service` dashboard (requests, response times, tasks, CPU and memory, errors, database);
+  - a `<instance id>-traffic` dashboard (page views, audience, referrers, broken links), only when `enable_cloudfront_access_logs = true`, since it queries the CloudFront access logs;
+  - target response time, live task count, CPU and memory alarms;
+  - a `wagtail-alarms-<instance id>` SNS topic that the alarms notify.
+- The dashboards and alarms read the ECS service, so they are created from bootstrap step 2. The SNS topic is created straight away.
+- `alarm_email` subscribes one email address to the topic. AWS sends that address a confirmation email, and it gets no alarms until the link in it is followed.
 
 ## Optional AI features
 
