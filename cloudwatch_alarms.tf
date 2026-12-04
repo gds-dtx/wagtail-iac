@@ -17,6 +17,48 @@ resource "aws_sns_topic_subscription" "alarm_email" {
   endpoint  = var.alarm_email
 }
 
+# Posts alarms to Slack through Amazon Q Developer in chat applications (formerly
+# AWS Chatbot), which subscribes itself to the topic.
+resource "aws_chatbot_slack_channel_configuration" "alarms" {
+  count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
+
+  configuration_name = format("wagtail-alarms-%s", var.wagtail_instance_id)
+  slack_team_id      = var.alarm_slack_workspace_id
+  slack_channel_id   = var.alarm_slack_channel_id
+  sns_topic_arns     = [aws_sns_topic.alarm_notifications[0].arn]
+  iam_role_arn       = aws_iam_role.alarm_slack[0].arn
+  logging_level      = "ERROR"
+
+  # Caps what anyone in the channel can do through the app, whatever the role allows.
+  guardrail_policy_arns = ["arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"]
+}
+
+data "aws_iam_policy_document" "alarm_slack_assume" {
+  statement {
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["chatbot.amazonaws.com"]
+    }
+    actions = ["sts:AssumeRole"]
+  }
+}
+
+resource "aws_iam_role" "alarm_slack" {
+  count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
+
+  name               = "${local.task_name}-alarm-slack-role"
+  assume_role_policy = data.aws_iam_policy_document.alarm_slack_assume.json
+}
+
+# Lets the Slack messages include the alarm's metric graph.
+resource "aws_iam_role_policy_attachment" "alarm_slack" {
+  count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
+
+  role       = aws_iam_role.alarm_slack[0].name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"
+}
+
 resource "aws_cloudwatch_metric_alarm" "target_response_time" {
   count = local.enable_monitoring_resources ? 1 : 0
 
