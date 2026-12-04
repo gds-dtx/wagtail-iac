@@ -160,6 +160,7 @@ locals {
     try(aws_cloudwatch_metric_alarm.live_task_count[0].arn, ""),
     try(aws_cloudwatch_metric_alarm.cpu_utilisation[0].arn, ""),
     try(aws_cloudwatch_metric_alarm.memory_utilisation[0].arn, ""),
+    try(aws_cloudwatch_metric_alarm.synthetic_canary[0].arn, ""),
   ])
 }
 
