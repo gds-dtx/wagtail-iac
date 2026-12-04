@@ -115,6 +115,18 @@ variable "alarm_email" {
   default     = ""
 }
 
+variable "alarm_slack_channel_id" {
+  description = "ID of the Slack channel (starts with C) that alarms are posted to through Amazon Q Developer in chat applications when enable_monitoring is true; empty for no Slack notifications. Private channels must invite @Amazon Q."
+  type        = string
+  default     = ""
+}
+
+variable "alarm_slack_workspace_id" {
+  description = "ID of the Slack workspace (starts with T) that alarm_slack_channel_id is in. The workspace must already be authorised in the account's Amazon Q Developer in chat applications console."
+  type        = string
+  default     = "T8GT9416G"
+}
+
 variable "maximum_count" {
   description = "The maximum number of ECS task instances"
   type        = number

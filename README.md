@@ -81,6 +81,8 @@ module "wagtail_iac" {
   enable_monitoring = false # CloudWatch dashboards, alarms, canary and alarm SNS topic
   alarm_email       = ""    # Optional: email subscribed to the alarm SNS topic
 
+  alarm_slack_channel_id = "" # Optional: Slack channel ID (C...) that alarms are posted to
+
   wagtail_variables = { # Extra environment variables merged into container environment
     EXAMPLE_FLAG = "true"
   }
@@ -184,6 +186,10 @@ Notes:
   - a `wagtail-alarms-<instance id>` SNS topic that the alarms notify.
 - The dashboards, alarms and canary need the running service, so they are created from bootstrap step 2. The SNS topic is created straight away.
 - `alarm_email` subscribes one email address to the topic. AWS sends that address a confirmation email, and it gets no alarms until the link in it is followed.
+- `alarm_slack_channel_id` posts the alarms to that Slack channel through Amazon Q Developer in chat applications (formerly AWS Chatbot), using a `wagtail-alarms-<instance id>` channel configuration. Each instance can post to its own channel.
+  - The Slack workspace (`alarm_slack_workspace_id`, default `T8GT9416G`) must already be authorised in the account, under Configured clients at <https://console.aws.amazon.com/chatbot/home>.
+  - For a private channel, run `/invite @Amazon Q` in it first.
+  - Find the channel ID in Slack: click the channel name, and it is at the bottom of the About tab.
 
 ## Optional AI features
 
