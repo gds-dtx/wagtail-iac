@@ -118,7 +118,7 @@ module "wagtail_iac" {
   ai_daily_token_budget = 10000000 # Tokens Claude may use for AI search a day
   bedrock_region        = null    # null means the instance's own region
 
-  harvest_external_sources_schedule = "cron(0 6 * * ? *)"  # UTC
+  harvest_external_sources_schedule = "cron(0 4 * * ? *)"  # UTC
   rebuild_content_index_schedule    = "cron(30 6 * * ? *)" # UTC
 }
 ```

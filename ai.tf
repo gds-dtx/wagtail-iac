@@ -168,7 +168,7 @@ locals {
   content_index_tasks = local.enable_ai ? {
     harvest_external_sources = {
       name        = "harvest-sources"
-      description = "Fetch external catalogue entries' source pages into the content index"
+      description = "Fetch external catalogue entries' sources into the content index and embed new text"
       schedule    = var.harvest_external_sources_schedule
     }
     rebuild_content_index = {

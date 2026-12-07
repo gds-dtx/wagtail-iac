@@ -341,9 +341,9 @@ variable "ai_rate_limit_action" {
 }
 
 variable "harvest_external_sources_schedule" {
-  description = "When to fetch external catalogue entries' sources into the content index (EventBridge schedule, UTC)."
+  description = "When to fetch external catalogue entries' sources into the content index, then embed new text (EventBridge schedule, UTC)."
   type        = string
-  default     = "cron(0 6 * * ? *)"
+  default     = "cron(0 4 * * ? *)"
 }
 
 variable "rebuild_content_index_schedule" {
