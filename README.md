@@ -26,6 +26,7 @@ Terraform module for deploying a Wagtail application on ECS Fargate behind Cloud
 - Optional CloudWatch dashboards, alarms and an alarm SNS topic (`enable_monitoring`)
 - Optional S3 media bucket served via a `/media/*` CloudFront behaviour (OAC)
 - Scheduled EventBridge task for `sync_external_content` (optional)
+- Scheduled EventBridge task for `sync_content_catalogue`, which mirrors the content catalogue from its GitHub repo (optional, off by default)
 - Optional AI features: the MCP server and AI search as their own ECS service, with Bedrock access, a WAF rate limit and content index tasks
 
 ## Prerequisites
@@ -98,6 +99,9 @@ module "wagtail_iac" {
 
   enable_sync_external_content   = true                          # Enable scheduled sync task
   sync_external_content_schedule = "cron(10 9,12,15,18 * * ? *)" # EventBridge schedule expression
+
+  enable_sync_content_catalogue   = false                # Sync a content main page from its repo (needs FEATURE_CATALOGUE)
+  sync_content_catalogue_schedule = "cron(30 3 * * ? *)" # UTC, before harvest_external_sources
 
   db_skip_final_snapshot = false                 # Skip final snapshot on delete (use with care)
   db_engine_version      = "15.15"               # Aurora PostgreSQL engine version
@@ -216,7 +220,7 @@ What it creates:
 - **A WAF rate limit** of `ai_rate_limit` requests per client IP per five
   minutes on those paths, when `enable_cloudfront_waf` is on. Set its action
   with `ai_rate_limit_action`; `waf_monitor_mode` does not affect it.
-- **Two daily scheduled tasks**: `harvest_external_sources` (06:00 UTC) and
+- **Two daily scheduled tasks**: `harvest_external_sources` (04:00 UTC) and
   `rebuild_content_index` (06:30 UTC).
 
 Before turning it on:

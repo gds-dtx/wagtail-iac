@@ -252,6 +252,18 @@ variable "sync_external_content_schedule" {
   default     = "cron(10 9,12,15,18 * * ? *)"
 }
 
+variable "enable_sync_content_catalogue" {
+  description = "Runs sync_content_catalogue on a schedule, mirroring the content catalogue from its GitHub repo. Needs FEATURE_CATALOGUE and a synced content main page."
+  type        = bool
+  default     = false
+}
+
+variable "sync_content_catalogue_schedule" {
+  description = "When to sync the content catalogue from its repo (EventBridge schedule, UTC); before harvest_external_sources."
+  type        = string
+  default     = "cron(30 3 * * ? *)"
+}
+
 variable "db_skip_final_snapshot" {
   description = "Whether to skip the final snapshot when the RDS cluster is deleted. Should be false in production."
   type        = bool
