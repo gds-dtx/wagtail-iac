@@ -10,9 +10,9 @@ data "aws_iam_policy_document" "ecs_events_assume" {
 }
 
 locals {
-  enable_scheduled_tasks = var.bootstrap_step >= 2 && (var.enable_sync_external_content || local.enable_ai)
+  enable_scheduled_tasks = var.bootstrap_step >= 2 && (var.enable_sync_external_content || var.enable_sync_content_catalogue || local.enable_ai)
   scheduled_task_definition_arns = concat(
-    var.bootstrap_step >= 2 && var.enable_sync_external_content ? [aws_ecs_task_definition.ecs_task_definition[0].arn] : [],
+    var.bootstrap_step >= 2 && (var.enable_sync_external_content || var.enable_sync_content_catalogue) ? [aws_ecs_task_definition.ecs_task_definition[0].arn] : [],
     local.enable_ai ? [aws_ecs_task_definition.ai[0].arn] : [],
   )
 }
@@ -88,6 +88,43 @@ resource "aws_cloudwatch_event_target" "sync_external_content" {
       {
         name    = local.task_name
         command = ["python", "manage.py", "sync_external_content"]
+      }
+    ]
+  })
+}
+
+resource "aws_cloudwatch_event_rule" "sync_content_catalogue" {
+  count = var.bootstrap_step >= 2 && var.enable_sync_content_catalogue ? 1 : 0
+
+  name                = "${local.task_name}-sync-content-catalogue"
+  description         = "Run sync_content_catalogue management command"
+  schedule_expression = var.sync_content_catalogue_schedule
+}
+
+resource "aws_cloudwatch_event_target" "sync_content_catalogue" {
+  count = var.bootstrap_step >= 2 && var.enable_sync_content_catalogue ? 1 : 0
+
+  rule     = aws_cloudwatch_event_rule.sync_content_catalogue[0].name
+  arn      = data.aws_ecs_cluster.ecs_cluster.arn
+  role_arn = aws_iam_role.ecs_events[0].arn
+
+  ecs_target {
+    launch_type         = "FARGATE"
+    task_count          = 1
+    task_definition_arn = aws_ecs_task_definition.ecs_task_definition[0].arn
+
+    network_configuration {
+      subnets          = data.aws_subnets.private_subnets.ids
+      security_groups  = [aws_security_group.ecs_service.id]
+      assign_public_ip = false
+    }
+  }
+
+  input = jsonencode({
+    containerOverrides = [
+      {
+        name    = local.task_name
+        command = ["python", "manage.py", "sync_content_catalogue"]
       }
     ]
   })
