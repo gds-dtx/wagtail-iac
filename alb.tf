@@ -74,6 +74,16 @@ resource "aws_lb_listener_rule" "blocked_extensions" {
   }
 
   condition {
+    path_pattern {
+      regex_values = [
+        "^.*/\\.(env|git)([./].*)?$",
+        "^.*\\.php(/.*)?$",
+        "^.*/wp-.*$",
+      ]
+    }
+  }
+
+  condition {
     http_header {
       http_header_name = "X-ALB-Protection"
       values           = [random_password.cloudfront_origin_header.result]
@@ -108,7 +118,9 @@ resource "aws_lb_listener_rule" "well_known_security" {
 
   condition {
     path_pattern {
-      regex_values = "^(/\\.well[-_]known)?/security\\.txt$"
+      regex_values = [
+        "^(/\\.well[-_]known)?/security\\.txt$",
+      ]
     }
   }
 
