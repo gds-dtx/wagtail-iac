@@ -141,6 +141,45 @@ resource "aws_lb_listener_rule" "well_known_security" {
   ]
 }
 
+resource "aws_lb_listener_rule" "well_known_cf_status" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 4
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      status_code  = "200"
+      message_body = "OK"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^(/\\.well[-_]known)?/cloudfront-status$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
 resource "aws_lb_listener_rule" "alb_rule" {
   listener_arn = aws_lb_listener.http.arn
 
