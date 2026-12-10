@@ -133,7 +133,7 @@ resource "aws_lb_listener_rule" "ai" {
   count = local.enable_ai ? 1 : 0
 
   listener_arn = aws_lb_listener.http.arn
-  priority     = 11
+  priority     = 100
 
   action {
     type             = "forward"
