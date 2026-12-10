@@ -141,10 +141,49 @@ resource "aws_lb_listener_rule" "well_known_security" {
   ]
 }
 
-resource "aws_lb_listener_rule" "well_known_cf_status" {
+resource "aws_lb_listener_rule" "well_known_hosting" {
   listener_arn = aws_lb_listener.http.arn
 
   priority = 4
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      status_code  = "200"
+      message_body = "https://aws.amazon.com/cloudfront/\nhttps://github.com/gds-dtx/wagtail-iac"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^/\\.well[-_]known\\/hosting(-provider)?$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
+resource "aws_lb_listener_rule" "well_known_cf_status" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 5
 
   action {
     type = "fixed-response"
@@ -159,7 +198,7 @@ resource "aws_lb_listener_rule" "well_known_cf_status" {
   condition {
     path_pattern {
       regex_values = [
-        "^(/\\.well[-_]known)?/cloudfront-status$",
+        "^/\\.well[-_]known\\/cloudfront-status$",
       ]
     }
   }
