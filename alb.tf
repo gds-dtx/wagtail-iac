@@ -30,6 +30,7 @@ resource "aws_lb_listener_rule" "www_strip" {
 
     redirect {
       host        = var.wagtail_domain
+      port        = 443
       status_code = "HTTP_301"
     }
   }
