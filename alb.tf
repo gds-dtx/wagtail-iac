@@ -20,11 +20,209 @@ resource "aws_lb_listener" "http" {
   }
 }
 
+resource "aws_lb_listener_rule" "www_strip" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 1
+
+  action {
+    type = "redirect"
+
+    redirect {
+      host        = var.wagtail_domain
+      port        = 443
+      status_code = "HTTP_301"
+    }
+  }
+
+  condition {
+    host_header {
+      values = [
+        format("www.%s", var.wagtail_domain),
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
+resource "aws_lb_listener_rule" "blocked_extensions" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 2
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      status_code  = "404"
+      message_body = "Not found"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^.*/\\.(env|git)([./].*)?$",
+        "^.*\\.php(/.*)?$",
+        "^.*/wp-.*$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
+resource "aws_lb_listener_rule" "well_known_security" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 3
+
+  action {
+    type = "redirect"
+
+    redirect {
+      host        = "vulnerability-reporting.service.security.gov.uk"
+      path        = "/.well-known/security.txt"
+      port        = 443
+      protocol    = "HTTPS"
+      status_code = "HTTP_302"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^(/\\.well[-_]known)?/security\\.txt$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
+resource "aws_lb_listener_rule" "well_known_hosting" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 4
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      status_code  = "200"
+      message_body = "https://aws.amazon.com/cloudfront/\nhttps://github.com/gds-dtx/wagtail-iac"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^/\\.well[-_]known\\/hosting(-provider)?$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
+resource "aws_lb_listener_rule" "well_known_cf_status" {
+  listener_arn = aws_lb_listener.http.arn
+
+  priority = 5
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      status_code  = "200"
+      message_body = "OK"
+    }
+  }
+
+  condition {
+    path_pattern {
+      regex_values = [
+        "^/\\.well[-_]known\\/cloudfront-status$",
+      ]
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-ALB-Protection"
+      values           = [random_password.cloudfront_origin_header.result]
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = false
+  }
+
+  depends_on = [
+    aws_lb_target_group.alb_tg
+  ]
+}
+
 resource "aws_lb_listener_rule" "alb_rule" {
   listener_arn = aws_lb_listener.http.arn
-  # A catch-all, so after ai.tf's rule (11) when AI is on.
-  # Left at 1 otherwise, so other instances see no change.
-  priority = local.enable_ai ? 20 : 1
+
+  priority = 200
 
   action {
     type             = "forward"

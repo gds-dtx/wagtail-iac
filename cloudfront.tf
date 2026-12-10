@@ -26,16 +26,6 @@ resource "random_password" "cloudfront_origin_header" {
   }
 }
 
-resource "aws_cloudfront_function" "viewer_request" {
-  count = var.bootstrap_step >= 3 ? 1 : 0
-
-  name    = local.cloudfront_viewer_request_function_name
-  runtime = "cloudfront-js-2.0"
-  comment = "Viewer request handling for ${var.wagtail_domain}"
-  publish = true
-  code    = file("${path.module}/cloudfront-functions/viewer-request/index.js")
-}
-
 resource "aws_cloudfront_distribution" "this" {
   count = var.bootstrap_step >= 1 ? 1 : 0
 
@@ -90,15 +80,6 @@ resource "aws_cloudfront_distribution" "this" {
     cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
 
     compress = true
-
-    dynamic "function_association" {
-      for_each = var.bootstrap_step >= 3 ? [aws_cloudfront_function.viewer_request[0].arn] : []
-
-      content {
-        event_type   = "viewer-request"
-        function_arn = function_association.value
-      }
-    }
   }
 
   # Route /media/* to the S3 media origin. Cached (unlike the app default),
