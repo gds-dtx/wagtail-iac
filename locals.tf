@@ -6,7 +6,7 @@ locals {
 
   # Days must be one of: 0 1 3 5 7 14 30 60 90 120 150 180 365 400 545 731 1096 1827 2192 2557 2922 3288 3653
   wagtail_log_retention_days    = var.environment_name == "production" ? 365 : 14
-  cloudfront_log_retention_days = var.environment_name == "production" ? 1096 : 14
+  cloudfront_log_retention_days = var.environment_name == "production" ? 365 : 14
 
   # Media S3 requires the CloudFront distribution (bootstrap_step >= 1) for the /media/* behaviour and OAC bucket policy.
   enable_media_s3   = var.enable_media_s3 && var.bootstrap_step >= 1
