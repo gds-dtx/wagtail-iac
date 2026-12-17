@@ -34,8 +34,15 @@ function handler(event) {
     .split("#")[0]
     .replace(/\/+/, "\/");
 
-  /* Match any known bad paths and return a 403 */
-  if (norm_uri.match(/\.env|\.php|\.git|\/wp-/)) {
+  /* Match any known bad paths and return a 403. The origin percent-decodes
+     the path, so match the decoded form: /%2Egit/ is /.git/. */
+  var check_uri = norm_uri
+    .replace(/%([0-7][0-9a-f])/g, function (match, hex) {
+      return String.fromCharCode(parseInt(hex, 16));
+    })
+    .toLowerCase();
+
+  if (check_uri.match(/\.env|\.php|\.git|\/wp-/)) {
     return {
       statusCode: 403,
       statusDescription: "Forbidden",
