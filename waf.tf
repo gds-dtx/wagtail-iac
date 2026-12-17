@@ -58,6 +58,11 @@ resource "aws_wafv2_web_acl" "cloudfront" {
 
                     text_transformation {
                       priority = 0
+                      type     = "URL_DECODE"
+                    }
+
+                    text_transformation {
+                      priority = 1
                       type     = "LOWERCASE"
                     }
                   }
@@ -115,6 +120,8 @@ resource "aws_wafv2_web_acl" "cloudfront" {
                 }
 
                 # Case-sensitive on purpose: see waf_site_limit_exempt_regex.
+                # Not URL-decoded either: CloudFront routes /%73tatic/ to the
+                # app uncached, so it must stay under this limit.
                 text_transformation {
                   priority = 0
                   type     = "NONE"
@@ -169,6 +176,11 @@ resource "aws_wafv2_web_acl" "cloudfront" {
 
             text_transformation {
               priority = 0
+              type     = "URL_DECODE"
+            }
+
+            text_transformation {
+              priority = 1
               type     = "LOWERCASE"
             }
           }

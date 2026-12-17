@@ -66,6 +66,34 @@ test("blocks known bad paths", () => {
   }
 });
 
+test("blocks percent-encoded known bad paths", () => {
+  const encodedBadPaths = [
+    "/%2Eenv",
+    "/%2egit/config",
+    "/.%67it/config",
+    "/.%45NV",
+    "/index%2Ephp",
+    "/wp%2Dadmin/",
+    "/%77p-login.php",
+  ];
+
+  for (const uri of encodedBadPaths) {
+    const response = handler(eventFor({ host: "example.com", uri }));
+
+    assert.equal(response.statusCode, 403, uri);
+  }
+});
+
+test("passes through paths with other or malformed percent-encoding", () => {
+  const uris = ["/caf%C3%A9/", "/100%25/", "/bad%zz/", "/trailing%", "/%ff/"];
+
+  for (const uri of uris) {
+    const event = eventFor({ host: "example.com", uri });
+
+    assert.equal(handler(event), event.request, uri);
+  }
+});
+
 test("redirects the security.txt well-known URIs", () => {
   const securityTxtUris = [
     "/security.txt",

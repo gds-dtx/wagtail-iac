@@ -30,16 +30,6 @@ resource "aws_iam_role_policy" "efs_mount" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow",
-        Action = [
-          "ssmmessages:CreateControlChannel",
-          "ssmmessages:CreateDataChannel",
-          "ssmmessages:OpenControlChannel",
-          "ssmmessages:OpenDataChannel"
-        ],
-        Resource = "*"
-      },
-      {
         Effect = "Allow"
         Action = [
           "elasticfilesystem:ClientMount",
@@ -50,6 +40,29 @@ resource "aws_iam_role_policy" "efs_mount" {
           data.aws_efs_file_system.by_id.arn,
           "${data.aws_efs_file_system.by_id.arn}:access-point/*"
         ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "ssm_messages" {
+  count = var.enable_execute_command ? 1 : 0
+
+  name = "${local.task_name}-ssm-messages-policy"
+  role = aws_iam_role.ecs_task_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ssmmessages:CreateControlChannel",
+          "ssmmessages:CreateDataChannel",
+          "ssmmessages:OpenControlChannel",
+          "ssmmessages:OpenDataChannel"
+        ]
+        Resource = "*"
       }
     ]
   })
