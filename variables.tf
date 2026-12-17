@@ -182,19 +182,41 @@ variable "enable_cloudfront_waf" {
 }
 
 variable "waf_monitor_mode" {
-  description = "When true, WAF managed rules run in count mode so requests are monitored but not blocked"
+  description = "When true, the WAF managed rules and the site, static and form rate limits count requests instead of blocking them; the AI rate limit has its own ai_rate_limit_action"
   type        = bool
   default     = true
 }
 
-variable "sizerestriction_action_override" {
-  description = "Override action for the AWSManagedRulesCommonRuleSet size restriction rules. Set to \"count\" to monitor them or \"none\" to use the AWS managed defaults."
-  type        = string
-  default     = "count"
+variable "site_rate_limit" {
+  description = "Requests per client IP per five minutes, not counting /static/, /admin/ and (when enable_media_s3) media, before the CloudFront WAF answers 429; needs enable_cloudfront_waf."
+  type        = number
+  default     = 1500
 
   validation {
-    condition     = contains(["count", "none"], lower(var.sizerestriction_action_override))
-    error_message = "sizerestriction_action_override must be one of: count, none."
+    condition     = var.site_rate_limit >= 10
+    error_message = "site_rate_limit must be at least 10, the WAF's minimum."
+  }
+}
+
+variable "static_rate_limit" {
+  description = "Requests per client IP per five minutes to /static/ before the CloudFront WAF answers 429; a backstop, since CloudFront caches /static/* but each new path reaches the app. Needs enable_cloudfront_waf."
+  type        = number
+  default     = 6000
+
+  validation {
+    condition     = var.static_rate_limit >= 10
+    error_message = "static_rate_limit must be at least 10, the WAF's minimum."
+  }
+}
+
+variable "form_rate_limit" {
+  description = "Requests per client IP per five minutes to sign-in (/login/, /_util/login/, /accounts/, /admin/login/), passwords (/_util/authenticate_with_password/, /admin/password_reset/) and feedback (/feedback, /page-feedback/) before the CloudFront WAF answers 429; needs enable_cloudfront_waf."
+  type        = number
+  default     = 200
+
+  validation {
+    condition     = var.form_rate_limit >= 10
+    error_message = "form_rate_limit must be at least 10, the WAF's minimum."
   }
 }
 
@@ -301,9 +323,16 @@ variable "media_bucket_name" {
 }
 
 variable "media_s3_location" {
-  description = "Key prefix within the media bucket, matching the app's MEDIA_S3_LOCATION. Also drives the CloudFront path pattern (/<media_s3_location>/*)."
+  description = "Key prefix within the media bucket, matching the app's MEDIA_S3_LOCATION. Also drives the CloudFront path pattern (/<media_s3_location>/*) and the WAF's media exemption from site_rate_limit."
   type        = string
   default     = "media"
+
+  # It's put into the WAF regex, so only characters with no regex meaning
+  # (apart from '.', which is escaped) are allowed.
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", var.media_s3_location))
+    error_message = "media_s3_location must be non-empty, use only letters, digits, '.', '_', '-' and '/', and not start or end with '/'."
+  }
 }
 
 variable "enable_ai" {

@@ -21,7 +21,7 @@ Terraform module for deploying a Wagtail application on ECS Fargate behind Cloud
 - Aurora PostgreSQL Serverless v2 cluster + instances
 - Secrets Manager secrets for DB password and Django secret key
 - CloudWatch log group
-- Route53 records, ACM certificates, and CloudFront distribution
+- Route53 records, ACM certificates, and CloudFront distribution (with `/static/*` cached from the app)
 - Optional AWS WAF web ACL for CloudFront
 - Optional CloudWatch dashboards, alarms and an alarm SNS topic (`enable_monitoring`)
 - Optional S3 media bucket served via a `/media/*` CloudFront behaviour (OAC)
@@ -95,7 +95,10 @@ module "wagtail_iac" {
 
   enable_execute_command = false # Enable ECS Exec on service tasks
   enable_cloudfront_waf  = false # Enable AWS WAF on the CloudFront distribution
-  waf_monitor_mode       = true  # Count-only mode; set false to enforce managed rule actions
+  waf_monitor_mode       = true  # Count-only mode; set false to enforce managed rules and rate limits
+  site_rate_limit        = 1500  # Requests per client IP per 5 minutes, assets and admin excluded
+  static_rate_limit      = 6000  # Requests per client IP per 5 minutes to /static/
+  form_rate_limit        = 200   # Requests per client IP per 5 minutes to sign-in and feedback
 
   enable_sync_external_content   = true                          # Enable scheduled sync task
   sync_external_content_schedule = "cron(10 9,12,15,18 * * ? *)" # EventBridge schedule expression
@@ -177,8 +180,15 @@ Notes:
 
 ## Optional WAF
 
-- `enable_cloudfront_waf`: creates a CloudFront-scope web ACL with AWS managed rule groups and associates it with the distribution.
-- `waf_monitor_mode = true`: runs the managed rule groups in `count` mode so you can observe matches before enforcing. Set it to `false` to let the managed rule actions block requests.
+- `enable_cloudfront_waf`: creates a CloudFront-scope web ACL and associates it with the distribution. It has:
+  - per-IP rate limits, answering 429: `site_rate_limit` for every path except `/static/`, `/admin/` (signed-in editors, who may share an office IP) and, when `enable_media_s3` is on, media; `static_rate_limit` for `/static/`, which CloudFront caches but where each new path still reaches the app; and `form_rate_limit` for sign-in (`/login/`, `/_util/login/`, `/accounts/`, `/admin/login/`), passwords (`/_util/authenticate_with_password/`, `/admin/password_reset/`) and feedback (`/feedback`, `/page-feedback/`);
+  - the AWS IP reputation list;
+  - the AWS known bad inputs rule set, with its body rules (Java deserialisation, Log4j, React server) only counting.
+
+  It has no Common, Linux or SQLi rule sets. Their pattern matching blocked ordinary editor content, such as page imports, SVG icons, `style` attributes, `../` links and code samples, which the app already escapes or sanitises.
+- `waf_monitor_mode = true`: the managed rules and the site, static and form rate limits count requests instead of blocking them, so you can watch them before enforcing. Set it to `false` to block.
+- Blocked and counted requests are logged to `aws-waf-logs-wagtail-<instance id>` in us-east-1, with cookies, `Authorization` headers and query strings redacted.
+- Each instance adds its own CloudWatch Logs resource policy (`wagtail-<instance id>-waf-logs`) in us-east-1 to allow that logging. AWS allows about 10 of these per region per account, shared with other services' log delivery, so an account hosting many WAF-enabled instances may need a quota increase.
 
 ## Optional monitoring
 

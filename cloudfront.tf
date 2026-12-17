@@ -118,6 +118,33 @@ resource "aws_cloudfront_distribution" "this" {
     }
   }
 
+  # Cache /static/* from the app. Safe because the app's static storage
+  # (WhiteNoise's CompressedManifestStaticFilesStorage) hashes filenames and
+  # sets Cache-Control, which CachingOptimized honours; its cache key leaves out
+  # query strings, so ?x=<random> can't bypass the cache. Viewer headers still go
+  # to the origin, since Django checks Host against ALLOWED_HOSTS.
+  ordered_cache_behavior {
+    path_pattern           = "/static/*"
+    target_origin_id       = "alb-origin"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.origin.id
+    cache_policy_id          = data.aws_cloudfront_cache_policy.optimized.id
+
+    compress = true
+
+    dynamic "function_association" {
+      for_each = var.bootstrap_step >= 3 ? [aws_cloudfront_function.viewer_request[0].arn] : []
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value
+      }
+    }
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none" # "whitelist"
