@@ -1,3 +1,6 @@
+/* Replaced with wagtail_domain by cloudfront.tf. */
+var SITE_DOMAIN = "__WAGTAIL_DOMAIN__";
+
 function handler(event) {
   var request = event.request;
 
@@ -50,11 +53,12 @@ function handler(event) {
     };
   }
 
-  /* Redirect www to apex */
-  if (host.indexOf("www.") === 0) {
-    host = host.substring(4);
+  /* Redirect www, and any other host such as the *.cloudfront.net one, to
+     apex: Host is not in the /static/* cache key, so the origin's 404 for an
+     unknown host would be cached for the site too. */
+  if (host !== SITE_DOMAIN) {
     return redirect(
-      "https://" + host + norm_uri,
+      "https://" + SITE_DOMAIN + norm_uri,
       true,
       301,
       "Moved Permanently",

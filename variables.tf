@@ -122,9 +122,9 @@ variable "alarm_slack_channel_id" {
 }
 
 variable "alarm_slack_workspace_id" {
-  description = "ID of the Slack workspace (starts with T) that alarm_slack_channel_id is in. The workspace must already be authorised in the account's Amazon Q Developer in chat applications console."
+  description = "ID of the Slack workspace (starts with T) that alarm_slack_channel_id is in; required when alarm_slack_channel_id is set. The workspace must already be authorised in the account's Amazon Q Developer in chat applications console."
   type        = string
-  default     = "T8GT9416G"
+  default     = ""
 }
 
 variable "maximum_count" {

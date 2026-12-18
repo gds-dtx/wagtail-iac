@@ -51,7 +51,7 @@ resource "aws_ecs_task_definition" "ecs_task_definition" {
       "secrets" : [
         {
           "name" : "OIDC_CLIENT_SECRET",
-          "valueFrom" : data.aws_ssm_parameter.wagtail-oidc-secret[0].arn
+          "valueFrom" : local.ssm_oidc_secret_arn
         },
         {
           "name" : "DATABASE_PASSWORD",
@@ -96,8 +96,12 @@ resource "aws_ecs_service" "ecs_service" {
   enable_execute_command = var.enable_execute_command
   force_new_deployment   = true
 
-  # Django starts in about 15 seconds on a quarter of a vCPU.
   health_check_grace_period_seconds = 60
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets = data.aws_subnets.private_subnets.ids

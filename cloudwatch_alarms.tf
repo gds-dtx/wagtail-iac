@@ -17,8 +17,8 @@ resource "aws_sns_topic_subscription" "alarm_email" {
   endpoint  = var.alarm_email
 }
 
-# Posts alarms to Slack through Amazon Q Developer in chat applications (formerly
-# AWS Chatbot), which subscribes itself to the topic.
+# Posts alarms to Slack through Amazon Q Developer in chat applications,
+# which subscribes itself to the topic.
 resource "aws_chatbot_slack_channel_configuration" "alarms" {
   count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
 
@@ -30,7 +30,35 @@ resource "aws_chatbot_slack_channel_configuration" "alarms" {
   logging_level      = "ERROR"
 
   # Caps what anyone in the channel can do through the app, whatever the role allows.
-  guardrail_policy_arns = ["arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"]
+  guardrail_policy_arns       = [aws_iam_policy.alarm_slack[0].arn]
+  user_authorization_required = true
+
+  lifecycle {
+    precondition {
+      condition     = var.alarm_slack_workspace_id != ""
+      error_message = "alarm_slack_workspace_id must be set when alarm_slack_channel_id is."
+    }
+  }
+}
+
+# Alarm notifications and their metric graphs only.
+data "aws_iam_policy_document" "alarm_slack" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "cloudwatch:Describe*",
+      "cloudwatch:Get*",
+      "cloudwatch:List*",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "alarm_slack" {
+  count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
+
+  name   = "${local.task_name}-alarm-slack-policy"
+  policy = data.aws_iam_policy_document.alarm_slack.json
 }
 
 data "aws_iam_policy_document" "alarm_slack_assume" {
@@ -56,7 +84,7 @@ resource "aws_iam_role_policy_attachment" "alarm_slack" {
   count = var.enable_monitoring && var.alarm_slack_channel_id != "" ? 1 : 0
 
   role       = aws_iam_role.alarm_slack[0].name
-  policy_arn = "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"
+  policy_arn = aws_iam_policy.alarm_slack[0].arn
 }
 
 resource "aws_cloudwatch_metric_alarm" "target_response_time" {

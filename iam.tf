@@ -133,7 +133,7 @@ resource "aws_iam_role_policy" "ecs_exec_custom" {
           "ssm:GetParameters"
         ],
         Resource = [
-          data.aws_ssm_parameter.wagtail-oidc-secret[0].arn
+          local.ssm_oidc_secret_arn
         ]
       },
       {

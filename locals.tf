@@ -1,8 +1,9 @@
 locals {
   task_name = "wagtail-${var.wagtail_instance_id}"
 
-  ssm_key_prefix  = "/wagtail/${var.environment_name}/${var.wagtail_instance_id}"
-  ssm_oidc_secret = "${local.ssm_key_prefix}/oidc_secret"
+  ssm_key_prefix      = "/wagtail/${var.environment_name}/${var.wagtail_instance_id}"
+  ssm_oidc_secret     = "${local.ssm_key_prefix}/oidc_secret"
+  ssm_oidc_secret_arn = "arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${local.ssm_oidc_secret}"
 
   # Days must be one of: 0 1 3 5 7 14 30 60 90 120 150 180 365 400 545 731 1096 1827 2192 2557 2922 3288 3653
   wagtail_log_retention_days    = var.environment_name == "production" ? 365 : 14
@@ -118,9 +119,7 @@ locals {
       AI_CLAUDE_REGION               = local.bedrock_region
       AI_DAILY_TOKEN_BUDGET          = tostring(var.ai_daily_token_budget)
     } : {},
-    # Only from bootstrap_step 3, when the viewer request function overwrites
-    # true-client-ip; before that a client could set its own and dodge rate limits.
-    local.enable_ai && var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
+    var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
   )
 
   # Dashboard usage

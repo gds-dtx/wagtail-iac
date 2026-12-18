@@ -33,7 +33,11 @@ resource "aws_cloudfront_function" "viewer_request" {
   runtime = "cloudfront-js-2.0"
   comment = "Viewer request handling for ${var.wagtail_domain}"
   publish = true
-  code    = file("${path.module}/cloudfront-functions/viewer-request/index.js")
+  code = replace(
+    file("${path.module}/cloudfront-functions/viewer-request/index.js"),
+    "__WAGTAIL_DOMAIN__",
+    lower(var.wagtail_domain),
+  )
 }
 
 resource "aws_cloudfront_distribution" "this" {
