@@ -118,9 +118,6 @@ locals {
       AI_CLAUDE_REGION               = local.bedrock_region
       AI_DAILY_TOKEN_BUDGET          = tostring(var.ai_daily_token_budget)
     } : {},
-    # Only from bootstrap_step 3, when the viewer request function overwrites
-    # true-client-ip; before that a client could set its own and dodge rate limits.
-    # Not tied to enable_ai: the feedback form's limit reads it too.
     var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
   )
 
