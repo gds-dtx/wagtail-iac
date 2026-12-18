@@ -51,7 +51,7 @@ resource "aws_ecs_task_definition" "ecs_task_definition" {
       "secrets" : [
         {
           "name" : "OIDC_CLIENT_SECRET",
-          "valueFrom" : data.aws_ssm_parameter.wagtail-oidc-secret[0].arn
+          "valueFrom" : local.ssm_oidc_secret_arn
         },
         {
           "name" : "DATABASE_PASSWORD",
