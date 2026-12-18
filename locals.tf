@@ -120,7 +120,8 @@ locals {
     } : {},
     # Only from bootstrap_step 3, when the viewer request function overwrites
     # true-client-ip; before that a client could set its own and dodge rate limits.
-    local.enable_ai && var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
+    # Not tied to enable_ai: the feedback form's limit reads it too.
+    var.bootstrap_step >= 3 ? { CLIENT_IP_HEADER = "true-client-ip" } : {}
   )
 
   # Dashboard usage
