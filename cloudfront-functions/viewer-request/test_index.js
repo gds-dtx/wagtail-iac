@@ -4,9 +4,12 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const handler = vm.runInNewContext(
-  `${fs.readFileSync(path.join(__dirname, "index.js"), "utf8")}\nhandler;`,
-);
+// As cloudfront.tf does with wagtail_domain.
+const source = fs
+  .readFileSync(path.join(__dirname, "index.js"), "utf8")
+  .replaceAll("__WAGTAIL_DOMAIN__", "example.com");
+
+const handler = vm.runInNewContext(`${source}\nhandler;`);
 
 function eventFor({
   host = "www.example.com",
@@ -32,9 +35,8 @@ test("returns the original request when the host is already apex", () => {
   assert.equal(handler(event), event.request);
 });
 
-test("returns the original request when the host header is missing", () => {
-  const event = eventFor();
-  delete event.request.headers.host;
+test("matches the apex host case-insensitively and ignores a port", () => {
+  const event = eventFor({ host: "Example.COM:443" });
 
   assert.equal(handler(event), event.request);
 });
@@ -47,6 +49,31 @@ test("redirects www hosts to apex", () => {
   assert.equal(response.statusCode, 301);
   assert.equal(response.statusDescription, "Moved Permanently");
   assert.equal(response.headers.location.value, "https://example.com/about");
+});
+
+test("redirects any other host to apex", () => {
+  const otherHosts = [
+    "d111111abcdef8.cloudfront.net",
+    "www.example.org",
+    "example.com.evil.test",
+    "",
+  ];
+
+  for (const host of otherHosts) {
+    const event = eventFor({ host, uri: "/static/css/site.css" });
+    if (host === "") {
+      delete event.request.headers.host;
+    }
+
+    const response = handler(event);
+
+    assert.equal(response.statusCode, 301, host);
+    assert.equal(
+      response.headers.location.value,
+      "https://example.com/static/css/site.css",
+      host,
+    );
+  }
 });
 
 test("blocks known bad paths", () => {
